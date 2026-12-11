@@ -1,23 +1,19 @@
-
-# Environment variables and secrets
+# Environment files
 .env
 **/.env
 
-# Python virtual environments
+# Python environments
 venv/
 .venv/
 **/venv/
 **/.venv/
 
-# Python cache
-__pycache__/
-*.py[cod]
-
 # Node dependencies
 node_modules/
 
-# Build files
-dist/
+# Python cache
+__pycache__/
+*.py[cod]
 
 # macOS
 .DS_Store
