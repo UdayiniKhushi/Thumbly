@@ -2,7 +2,7 @@ import base64
 from openai import  AsyncopenAI
 
 from config import OPENAI_API_KEY
-client = AsyncopenAI (api_key=0PENAI_API_KEY)
+client = AsyncopenAI(api_key=OPENAI_API_KEY)
 
 async def generate_thumbnail(prompt: str, style_prompt: str, headshot_url:
 str) -> bytes:

@@ -1,0 +1,36 @@
+
+/* Global styles for Thumbly */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  width: 100%;
+  margin: 0;
+}
+
+body {
+  background: #080f18;
+  color: #eaf2f8;
+  font-family: 'Manrope Variable', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background: #22d3ee;
+  color: #080f18;
+}
