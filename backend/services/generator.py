@@ -50,7 +50,7 @@ headshot_url: str):
             url = upload_file(
                 file_bytes=image_byte,
                 file_name=f"{thumbnail_id}.png",
-                folder_path=f"thumbnails/{job_id}/",
+                folder=f"thumbnails/{job_id}/",
                 )
             # DB call save the url + mark uploaded
             with Session(engine) as session:
@@ -64,45 +64,61 @@ headshot_url: str):
           logger.error(f"Error generating thumbnail {thumbnail_id}: {e}")
           with Session(engine) as session:
                 thumb = session.get(Thumbnail, thumbnail_id)
-                thumb.status = "error"
+                thumb.status = "failed"
                 thumb.error_message = str(e) [:500]
                 session.add(thumb)
                 session.commit()
 
 async def process_job(job_id: str):
-# make job as processing
-# find all thumbnails for this job
-# start one worker for each thumbnail
-# wait for all workers to finish
-# mark job as completed/failed
- with Session(engine) as session:
+    # Mark the job as processing and collect its details.
+    with Session(engine) as session:
         job = session.get(Job, job_id)
+
+        if not job:
+            logger.error(f"Job {job_id} not found.")
+            return
+
         job.status = "processing"
         prompt = job.prompt
         headshot_url = job.headshot_url
+
         session.add(job)
         session.commit()
 
         thumbnails = session.exec(
-        select (Thumbnail).where(Thumbnail.job_id == job_id).all()
-        )
-        thumbnails_ids = [t.id for t in thumbnails]
+            select(Thumbnail).where(Thumbnail.job_id == job_id)
+        ).all()
 
-        tasks = [
-            generate_single_thumbnail(tid, prompt, headshot_url)
-            for tid in thumbnails_ids
-            ]
-        await asyncio.gather(*tasks, return_exceptions=True)
+        thumbnail_ids = [thumb.id for thumb in thumbnails]
 
-        with Session(engine) as session:
-            thumbnails = session.exec(
-            select (Thumbnail).where (Thumbnail.job_id == job_id)
-            ).all()
-        all_failed = all(t.status == "failed" for t in thumbnails)
+    # Generate all requested thumbnails concurrently.
+    tasks = [
+        generate_single_thumbnail(thumb_id, prompt, headshot_url)
+        for thumb_id in thumbnail_ids
+    ]
+
+    await asyncio.gather(*tasks, return_exceptions=True)
+
+    # Check final thumbnail statuses and update the job.
+    with Session(engine) as session:
+        thumbnails = session.exec(
+            select(Thumbnail).where(Thumbnail.job_id == job_id)
+        ).all()
+
         job = session.get(Job, job_id)
-        job.status = "failed" if all_failed else "completed"
-        session.add(job)
-        session.commit()
+
+        if job:
+            all_failed = (
+                not thumbnails
+                or all(thumb.status == "failed" for thumb in thumbnails)
+            )
+
+            job.status = "failed" if all_failed else "completed"
+
+            session.add(job)
+            session.commit()
+
+    logger.info(f"Job {job_id} finished.")
            
               
         

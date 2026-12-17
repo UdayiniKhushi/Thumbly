@@ -28,7 +28,7 @@ class CreateJobResponse(BaseModel):
     job_id: str
 
 class ThumbnailResponse(BaseModel):
-    id: int
+    id: str
     style_name: str
     status: str
     imagekit_url: str | None = None
@@ -36,7 +36,7 @@ class ThumbnailResponse(BaseModel):
     variants: dict | None = None
 
 class JobResponse (BaseModel):
-    id: int
+    id: str
     prompt:str
     num_thumbnails: int
     headshot_url: str
@@ -139,7 +139,7 @@ async def steam_job(job_id: str):
                     })
                yield f"event: thumbnail_failed\n data: {data}"
                sent_thumbnails.add(t.id)
-               
+
         all_done = all(t.status in ("uploaded", "failed") for t in thumbnails)
         if all_done and len(sent_thumbnails) == len(thumbnails):
             data = json.dumps({"job_id": job_id, "status": job.

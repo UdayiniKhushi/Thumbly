@@ -152,36 +152,130 @@ const removeImage = (id) => {
   });
 };
 
-        const handleGenerate = () => {
-          if (images.length === 0) {
-            setNotice("Upload an image or add an image URL first.");
-            return;
-          }
-
-          if (!prompt.trim()) {
-            setNotice("Please describe the thumbnail you want to create.");
-            return;
-          }
-
-          setIsGenerating(true);
-          setNotice("");
-          setGeneratedImages([]);
-
-          setTimeout(() => {
-            const mockImages = Array.from(
-              { length: guidedAnswers.thumbnailCount === "2" ? 2 : 1 },
-              (_, index) => ({
-                id: crypto.randomUUID(),
-                url: images[index % images.length].previewUrl,
-                name: `Thumbnail variation ${index + 1}`,
-              })
-            );
-
-            setGeneratedImages(mockImages);
-            setIsGenerating(false);
-            setNotice("Thumbnail preview generated successfully!");
-          }, 1500);
-        };
+const handleGenerate = async () => {
+    if (images.length === 0) {
+      setNotice("Upload an image or add an image URL first.");
+      return;
+    }
+  
+    if (!prompt.trim()) {
+      setNotice("Please describe the thumbnail you want to create.");
+      return;
+    }
+  
+    setIsGenerating(true);
+    setNotice("");
+    setGeneratedImages([]);
+  
+    try {
+      // STEP 1: Upload the reference image if it's a local file.
+      let headshotUrl = images[0].previewUrl;
+  
+      if (images[0].file) {
+        const formData = new FormData();
+        formData.append("file", images[0].file);
+  
+        const uploadResponse = await fetch("/api/upload-headshot", {
+          method: "POST",
+          body: formData,
+        });
+  
+        if (!uploadResponse.ok) {
+          const error = await uploadResponse.json();
+          throw new Error(error.detail || "Image upload failed.");
+        }
+  
+        const uploadData = await uploadResponse.json();
+        headshotUrl = uploadData.url;
+      }
+  
+      // STEP 2: Create a generation job.
+      const thumbnailCount = Math.min(
+        3,
+        Math.max(1, Number(guidedAnswers?.thumbnailCount || 1))
+      );
+  
+      const jobResponse = await fetch("/api/jobs", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          prompt,
+          num_thumbnails: thumbnailCount,
+          headshot_url: headshotUrl,
+        }),
+      });
+  
+      if (!jobResponse.ok) {
+        const error = await jobResponse.json();
+        throw new Error(error.detail || "Could not create generation job.");
+      }
+  
+      const { job_id } = await jobResponse.json();
+  
+      // STEP 3: Check the job until generation finishes.
+      let jobData = null;
+  
+      for (let attempt = 0; attempt < 80; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+  
+        const statusResponse = await fetch(`/api/jobs/${job_id}`);
+  
+        if (!statusResponse.ok) {
+          throw new Error("Could not retrieve generation status.");
+        }
+  
+        jobData = await statusResponse.json();
+  
+        if (
+          jobData.status === "completed" ||
+          jobData.status === "failed"
+        ) {
+          break;
+        }
+      }
+  
+      if (!jobData || !["completed", "failed"].includes(jobData.status)) {
+        throw new Error("Generation is taking too long. Please try again.");
+      }
+  
+      // STEP 4: Display generated thumbnails.
+      const successfulImages = jobData.thumbnails
+        .filter((thumbnail) => thumbnail.status === "uploaded")
+        .map((thumbnail, index) => ({
+          id: thumbnail.id,
+          name: `Thumbnail variation ${index + 1}`,
+          url:
+            thumbnail.variants?.[
+              format === "reels" ? "shorts" : format
+            ] || thumbnail.imagekit_url,
+        }));
+  
+      if (successfulImages.length === 0) {
+        const failedThumbnail = jobData.thumbnails.find(
+          (thumbnail) => thumbnail.status === "failed"
+        );
+  
+        throw new Error(
+          failedThumbnail?.error_message ||
+          "No thumbnails were generated successfully."
+        );
+      }
+  
+      setGeneratedImages(successfulImages);
+      setNotice(
+        `${successfulImages.length} thumbnail(s) generated successfully!`
+      );
+  
+    } catch (error) {
+      console.error("Thumbnail generation error:", error);
+      setNotice(error.message || "Something went wrong.");
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+  
 
 
   const handleSendMessage = (event) => {
