@@ -17,3 +17,11 @@ __pycache__/
 
 # macOS
 .DS_Store
+# Local databases
+backend/*.db
+backend/*.db-*
+backend/*.sqlite
+backend/*.sqlite3
+
+# Build files
+frontend/dist/

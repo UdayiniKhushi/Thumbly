@@ -1,4 +1,4 @@
-
+import { authFetch } from "../api";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -25,6 +25,7 @@ function PromptStudio({
   const navigate = useNavigate();
   const [mode, setMode] = useState("quick");
   const [notice, setNotice] = useState("");
+  const [isEnhancing, setIsEnhancing] = useState(false);
 
   const selectedFormat = formats[format] || formats.youtube;
 
@@ -36,28 +37,55 @@ function PromptStudio({
     setNotice("");
   };
 
-  const handleQuickEnhance = () => {
-    if (!prompt.trim()) {
-      setNotice("Please enter your thumbnail idea first.");
-      return;
-    }
+  
+const handleQuickEnhance = async () => {
+      if (!prompt.trim()) {
+        setNotice("Please enter your thumbnail idea first.");
+        return;
+      }
 
-    const enhanced = `${prompt.trim()}
+      try {
+        setIsEnhancing(true);
+        setNotice("AI is enhancing your prompt...");
 
-Create a professional ${selectedFormat.name} thumbnail (${selectedFormat.size}).
+        const response = await authFetch("/api/enhance-prompt", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            prompt: prompt.trim(),
+            format_name: selectedFormat.name,
+            format_size: selectedFormat.size,
+          }),
+        });
 
-Visual direction:
-- Establish one clear focal point.
-- Use a strong visual hierarchy and balanced composition.
-- Apply professional lighting, depth and contrast.
-- Use an engaging colour palette.
-- Keep important elements clear and readable.
-- Avoid clutter and unnecessary visual elements.
-- Make the result visually compelling and suitable for its platform.`;
+        const data = await response.json();
 
-    setPrompt(enhanced);
-    setNotice("Your prompt has been enhanced. Review it before saving.");
-  };
+        if (!response.ok) {
+          throw new Error(
+            data.detail || "Could not enhance your prompt."
+          );
+        }
+
+        if (!data.enhanced_prompt) {
+          throw new Error("AI returned an empty prompt.");
+        }
+
+        setPrompt(data.enhanced_prompt);
+        setNotice("Your prompt has been enhanced successfully!");
+
+      } catch (error) {
+        console.error("Quick enhancement error:", error);
+
+        setNotice(
+          error.message || "Something went wrong. Please try again."
+        );
+
+      } finally {
+        setIsEnhancing(false);
+      }
+    };
 
   const handleBuildPrompt = () => {
     const {
@@ -232,7 +260,7 @@ Create a professional, visually engaging thumbnail with a clear focal point, str
 
               <button
                 onClick={handleQuickEnhance}
-                disabled={!prompt.trim()}
+                disabled={!prompt.trim() || isEnhancing}
                 className="flex w-full items-center justify-center gap-2 rounded-lg bg-cyan-500 px-4 py-3 font-semibold text-black hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <WandSparkles size={17} />

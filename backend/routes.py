@@ -9,20 +9,60 @@ from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from database import get_session
-from models import Job, Thumbnail
+from models import Job, Thumbnail, User
+
+from auth import (
+    authenticate_user,
+    create_access_token,
+    get_current_user,
+)
 
 from services.generator import process_job, STYLE_ORDER
 from services.imagekit_service import upload_file, get_variants
+from services.prompt_service import enhance_prompt
 
 logger = logging.getLogger(__name__)
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class LoginResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    email: str 
 
 router=APIRouter(prefix="/api")
+@router.post("/auth/login", response_model=LoginResponse)
+def login(
+    request: LoginRequest,
+    session: Session = Depends(get_session),
+):
+    user = authenticate_user(
+        session,
+        request.email.strip(),
+        request.password,
+    )
+
+    if not user:
+        raise HTTPException(
+            status_code=401,
+            detail="Incorrect email or password.",
+        )
+
+    token = create_access_token(user.id)
+
+    return LoginResponse(
+        access_token=token,
+        email=user.email,
+    )
 
 # request response schemas
 class CreateJobRequest(BaseModel):
     prompt: str
     num_thumbnails: int
     headshot_url:str
+    thumbnail_text: str = ""
 
 class CreateJobResponse(BaseModel):
     job_id: str
@@ -42,9 +82,21 @@ class JobResponse (BaseModel):
     headshot_url: str
     status:str
     thumbnails: list [ThumbnailResponse]
+class EnhancePromptRequest(BaseModel):
+    prompt: str
+    format_name: str = "YouTube"
+    format_size: str = "1280x720"
+
+
+class EnhancePromptResponse(BaseModel):
+    enhanced_prompt: str    
+
 
 @router.post("/upload-headshot")
-async def upload_headshot (file: UploadFile = File(...)):
+async def upload_headshot(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+):
     contents = await file.read()
     url = upload_file(
         file_bytes=contents,
@@ -53,9 +105,52 @@ async def upload_headshot (file: UploadFile = File(...)):
         content_type=file.content_type or "image/png",
         )
 
-    return {"url": url}    
+    return {"url": url}  
+@router.post(
+    "/enhance-prompt",
+    response_model=EnhancePromptResponse,
+)
+
+async def enhance_prompt_route(
+    request: EnhancePromptRequest,
+    current_user: User = Depends(get_current_user),
+):
+
+    prompt = request.prompt.strip()
+
+    if not prompt:
+        raise HTTPException(
+            status_code=400,
+            detail="Please enter a prompt first.",
+        )
+
+    if len(prompt) > 3000:
+        raise HTTPException(
+            status_code=400,
+            detail="Prompt is too long. Maximum 3000 characters.",
+        )
+
+    try:
+        enhanced = await enhance_prompt(
+            prompt=prompt,
+            format_name=request.format_name,
+            format_size=request.format_size,
+        )
+
+        return EnhancePromptResponse(
+            enhanced_prompt=enhanced
+        )
+
+    except Exception as e:
+        logger.exception("Prompt enhancement failed")
+
+        raise HTTPException(
+            status_code=502,
+            detail="AI prompt enhancement failed. Please try again.",
+        ) from e
+      
 @router.post("/jobs", response_model=CreateJobResponse)
-async def create_job(request: CreateJobRequest, session: Session = Depends (get_session)):
+async def create_job(request: CreateJobRequest, session: Session = Depends (get_session),current_user: User = Depends(get_current_user),):
      if request.num_thumbnails < 1 or request.num_thumbnails > 3:
        raise HTTPException(status_code=400, detail="num_thumbnails must be between 1 and 3")
      job = Job(
@@ -71,10 +166,12 @@ async def create_job(request: CreateJobRequest, session: Session = Depends (get_
      session.commit()
 
      # Fire and forget style generation
-     asyncio.create_task(process_job(job.id))
+     asyncio.create_task(
+        process_job(job.id, request.thumbnail_text)
+    )
      return CreateJobResponse(job_id=job.id)
 @router.get("/jobs/{job_id}", response_model=JobResponse)
-def get_job(job_id: str, session: Session = Depends (get_session)):
+def get_job(job_id: str, session: Session = Depends (get_session),current_user: User = Depends(get_current_user),):
     job = session.get(Job, job_id)
     if not job:
      raise HTTPException(status_code=404, detail="Job not found")
@@ -111,7 +208,8 @@ async def steam_job(job_id: str):
         with Session(engine) as session:
             job = session.get(Job, job_id)
             if not job:
-                yield f"event: error\ndata: {json.dumps({'error': "Job not found"})}"
+                error_data = json.dumps({"error": "Job not found"})
+                yield f"event: error\ndata: {error_data}\n\n"
                 return
             thumbnails = session.exec(
               select (Thumbnail).where(Thumbnail.job_id == job_id)

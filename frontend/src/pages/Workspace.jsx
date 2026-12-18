@@ -1,3 +1,4 @@
+import { authFetch } from "../api";
 import { useNavigate } from "react-router-dom";
 import { useRef, useState } from "react";
 import {
@@ -46,9 +47,12 @@ function Workspace({
     setPrompt,
     format,
     setFormat,
+    setGuidedAnswers,
     guidedAnswers,
     images,
     setImages,
+    generatedImages,
+    setGeneratedImages,
   }) {
     const navigate = useNavigate();
   
@@ -61,7 +65,7 @@ function Workspace({
   
     const [isDragging, setIsDragging] = useState(false);
     const [isGenerating, setIsGenerating] = useState(false);
-    const [generatedImages, setGeneratedImages] = useState([]);
+
   
     const [chatMessage, setChatMessage] = useState("");
     const [messages, setMessages] = useState([]);
@@ -175,7 +179,7 @@ const handleGenerate = async () => {
         const formData = new FormData();
         formData.append("file", images[0].file);
   
-        const uploadResponse = await fetch("/api/upload-headshot", {
+        const uploadResponse = await authFetch("/api/upload-headshot", {
           method: "POST",
           body: formData,
         });
@@ -190,20 +194,20 @@ const handleGenerate = async () => {
       }
   
       // STEP 2: Create a generation job.
-      const thumbnailCount = Math.min(
-        3,
-        Math.max(1, Number(guidedAnswers?.thumbnailCount || 1))
-      );
-  
-      const jobResponse = await fetch("/api/jobs", {
+
+      const jobResponse = await authFetch("/api/jobs", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          prompt,
-          num_thumbnails: thumbnailCount,
+          prompt: prompt,
+          num_thumbnails: Math.min(
+            3,
+            Math.max(1, Number(guidedAnswers?.thumbnailCount) || 1)
+          ),
           headshot_url: headshotUrl,
+          thumbnail_text: guidedAnswers?.thumbnailText?.trim() || "",
         }),
       });
   
@@ -220,7 +224,7 @@ const handleGenerate = async () => {
       for (let attempt = 0; attempt < 80; attempt++) {
         await new Promise((resolve) => setTimeout(resolve, 1500));
   
-        const statusResponse = await fetch(`/api/jobs/${job_id}`);
+        const statusResponse = await authFetch(`/api/jobs/${job_id}`);
   
         if (!statusResponse.ok) {
           throw new Error("Could not retrieve generation status.");
@@ -276,9 +280,70 @@ const handleGenerate = async () => {
     }
   };
   
+    const handleDownload = async (image, fileFormat) => {
+      try {
+        // Fetch the generated image
+        const response = await authFetch(image.url);
 
+        if (!response.ok) {
+          throw new Error("Could not download image.");
+        }
 
-  const handleSendMessage = (event) => {
+        const imageBlob = await response.blob();
+        const bitmap = await createImageBitmap(imageBlob);
+
+        // Create a canvas to convert the image format
+        const canvas = document.createElement("canvas");
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+
+        const context = canvas.getContext("2d");
+
+        if (fileFormat === "jpg") {
+          context.fillStyle = "#ffffff";
+          context.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        context.drawImage(bitmap, 0, 0);
+        bitmap.close();
+
+        const mimeType =
+          fileFormat === "jpg" ? "image/jpeg" : "image/png";
+
+        const convertedBlob = await new Promise((resolve, reject) => {
+          canvas.toBlob(
+            (blob) => {
+              if (blob) resolve(blob);
+              else reject(new Error("Image conversion failed."));
+            },
+            mimeType,
+            0.95
+          );
+        });
+
+        // Trigger download
+        const downloadUrl = URL.createObjectURL(convertedBlob);
+        const link = document.createElement("a");
+
+        link.href = downloadUrl;
+        link.download = `${image.name.replace(/\s+/g, "-")}.${fileFormat}`;
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        URL.revokeObjectURL(downloadUrl);
+
+        setNotice(`${fileFormat.toUpperCase()} downloaded successfully!`);
+
+      } catch (error) {
+        console.error("Download error:", error);
+        setNotice(
+          "Download failed. Please try again or check the image URL permissions."
+        );
+      }
+    };
+   const handleSendMessage = (event) => {
     event.preventDefault();
 
     if (!chatMessage.trim()) return;
@@ -570,7 +635,26 @@ const handleGenerate = async () => {
                         }`}
                       />
                       <p className="text-xs text-gray-400">{image.name}</p>
-                    </div>
+                      <div className="flex flex-wrap gap-2">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => handleDownload(image, "png")}
+                          >
+                            <Download size={15} className="mr-2" />
+                            Download PNG
+                          </Button>
+
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => handleDownload(image, "jpg")}
+                          >
+                            <Download size={15} className="mr-2" />
+                            Download JPG
+                          </Button>
+                       </div>
+                     </div>
                   ))}
                 </div>
               ) : (
@@ -607,6 +691,30 @@ const handleGenerate = async () => {
                 placeholder="Example: Create a bold YouTube thumbnail about learning Python. Use vibrant colors, dramatic lighting and large readable text..."
                 className="min-h-32 resize-y border-white/10 bg-white/[0.03] text-white placeholder:text-gray-600"
               />
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-300">
+                  Exact text on thumbnail
+                  <span className="ml-2 text-xs text-gray-500">
+                    Optional
+                  </span>
+                </label>
+
+                <Input
+                  value={guidedAnswers.thumbnailText || ""}
+                  onChange={(event) =>
+                    setGuidedAnswers((previous) => ({
+                      ...previous,
+                      thumbnailText: event.target.value,
+                    }))
+                  }
+                  placeholder="e.g. LEARN REACT IN 30 DAYS"
+                  className="border-white/10 bg-white/5 text-white"
+                />
+
+                <p className="text-xs text-gray-500">
+                  This text will be added separately to ensure correct spelling.
+                </p>
+              </div>
 
               {/* RESOLUTION */}
               <div>
