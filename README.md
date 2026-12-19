@@ -9,6 +9,7 @@ Thumbly is a full-stack AI-powered thumbnail generator that helps creators turn 
   <a href="https://thumblythumbnail.vercel.app/">Live Demo</a> ·
   <a href="https://github.com/UdayiniKhushi/Thumbly">Source Code</a>
 </p>
+
 ## 🚀 Live Demo
  
 Try Thumbly: https://thumblythumbnail.vercel.app/ · [Source Code](https://github.com/UdayiniKhushi/Thumbly)
