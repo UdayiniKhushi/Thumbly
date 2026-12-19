@@ -9,7 +9,12 @@ Thumbly is a full-stack AI-powered thumbnail generator that helps creators turn 
   <a href="https://thumblythumbnail.vercel.app/">Live Demo</a> ·
   <a href="https://github.com/UdayiniKhushi/Thumbly">Source Code</a>
 </p>
-
+## 🚀 Live Demo
+ 
+Try Thumbly: https://thumblythumbnail.vercel.app/ · [Source Code](https://github.com/UdayiniKhushi/Thumbly)
+ 
+**Demo access:** Test credentials are available on request. Feel free to contact me through [LinkedIn](https://linkedin.com/in/khushi-jindal) for access.
+ 
 <!-- TODO: Add a demo GIF (10-15 sec) or a screenshot here, e.g.
 <p align="center"><img src="docs/demo.gif" alt="Thumbly demo" width="800"></p>
 -->
@@ -100,36 +105,56 @@ All routes are prefixed with `/api`.
 | `error` | The job could not be found |
 
 ## Project Structure
-
+ 
 ```text
 Thumbly/
 ├── backend/
 │   ├── assets/
+│   │   └── Anton-Regular.ttf
 │   ├── services/
+│   │   ├── __init__.py
+│   │   ├── ai_service.py
 │   │   ├── generator.py
 │   │   ├── imagekit_service.py
-│   │   └── prompt_service.py
+│   │   ├── prompt_service.py
+│   │   └── thumbnail_text.py
+│   ├── .env.example
 │   ├── auth.py
 │   ├── config.py
 │   ├── database.py
 │   ├── main.py
 │   ├── models.py
-│   ├── routes.py
-│   └── requirements.txt
+│   ├── requirements.txt
+│   └── routes.py
 │
 ├── frontend/
 │   ├── public/
+│   │   ├── favicon.svg
+│   │   └── icons.svg
 │   ├── src/
-│   │   ├── pages/
+│   │   ├── assets/
 │   │   ├── components/
+│   │   ├── lib/
+│   │   ├── pages/
+│   │   │   ├── Login.jsx
+│   │   │   ├── PromptStudio.jsx
+│   │   │   └── Workspace.jsx
+│   │   ├── App.css
 │   │   ├── App.jsx
-│   │   └── api.js
+│   │   ├── api.js
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── .env.production
+│   ├── components.json
+│   ├── index.html
+│   ├── jsconfig.json
 │   ├── package.json
+│   ├── vercel.json
 │   └── vite.config.js
 │
+├── .gitignore
 └── README.md
 ```
-
 ## Getting Started
 
 ### Prerequisites
