@@ -1,52 +1,64 @@
-
 # Thumbly: AI-Powered Thumbnail Generator
 
 **Make every first impression count.**
 
 Thumbly is a full-stack AI-powered thumbnail generator that helps creators turn ideas into visually engaging thumbnails. Users describe their concept in a prompt, choose an output format, optionally upload a reference headshot, and get multiple thumbnail styles generated through an asynchronous AI workflow with live progress updates.
 
-<p align="center">Try Thumbly :
-  <a href="https://thumblythumbnail.vercel.app/">Live Demo</a> ·
-  <a href="https://github.com/UdayiniKhushi/Thumbly">Source Code</a>
-</p>
-
 ## 🚀 Live Demo
- 
 
- 
+Try Thumbly: https://thumblythumbnail.vercel.app/ · [Source Code](https://github.com/UdayiniKhushi/Thumbly)
+
 **Demo access:** Test credentials are available on request. Feel free to contact me through [LinkedIn](https://linkedin.com/in/khushi-jindal) for access.
- 
-<!-- TODO: Add a demo GIF (10-15 sec) or a screenshot here, e.g.
-<p align="center"><img src="docs/demo.gif" alt="Thumbly demo" width="800"></p>
--->
-
-## Screenshots
-
-<!-- TODO: Replace with your own screenshots (save them in a docs/ folder) -->
-| Workspace | Generated Thumbnails |
-|---|---|
-| ![Workspace](workspace.png) | ![Results](docs/results.png) |
-
-## Try It
-
-<!-- TODO: Fill in the demo login you want recruiters to use -->
-- **Live app:** https://thumblythumbnail.vercel.app/
-- **Demo login:** `your_demo_email` / `your_demo_password`
 
 > The backend is hosted on Render. If it has been idle, the first request may take a short while to wake up.
-
 
 ## Features
 
 - **AI Thumbnail Generation:** Generate thumbnails from custom text prompts.
 - **Multiple Styles per Job:** Generate 1 to 3 thumbnail styles in a single job.
 - **Multiple Formats:** Create thumbnails for YouTube (16:9), Reels (9:16), and square formats (1:1).
-- **Reference Headshots:** Upload an optional headshot to guide thumbnail generation.
-- **Prompt Enhancement:** Improve prompts using AI-assisted enhancement.
-- **Thumbnail Text Customization:** Add custom text to generated thumbnails.
+- **Reference Images & Headshots:** Upload an image or paste an image URL to guide thumbnail generation.
+- **Prompt Studio:** Improve prompts with Quick Enhance, or build a detailed prompt step by step with Guided Enhancement.
+- **Exact Text on Thumbnails:** Headline text is added separately to ensure correct spelling.
 - **Live Generation Progress:** Track generation jobs with asynchronous processing and Server-Sent Events (SSE).
 - **Download Options:** Download generated thumbnails in PNG or JPG format.
 - **Authentication:** JWT-based login with protected API routes.
+
+## Screenshots
+
+### Workspace
+
+Upload a reference image or headshot, describe the thumbnail you want, add optional exact text, and generate from a single interface.
+
+![Thumbly workspace](docs/screenshots/workspace.png)
+
+### Generate and Download
+
+Preview the generated thumbnail and download it as PNG or JPG.
+
+![Prompt and generated thumbnail](docs/screenshots/prompt-input.png)
+
+### Generated Thumbnail Examples
+
+Examples generated with Thumbly from different prompts.
+
+| AI & Technology | Coding & Development |
+|---|---|
+| ![The AI Revolution thumbnail](docs/screenshots/ai-revolution.png) | ![Become a Developer thumbnail](docs/screenshots/become-developer.jpg) |
+
+### Prompt Studio
+
+Turn a simple idea into a detailed, structured thumbnail prompt with AI-assisted enhancement.
+
+![Prompt Studio with Quick Enhance](docs/screenshots/enhanced-input.png)
+
+**Original prompt:**
+
+> Design a professional creator thumbnail about becoming a software developer. Show a modern laptop displaying colourful code, a clean developer workspace and a confident young developer. Use a sophisticated dark navy background with cyan highlights. Make the composition modern and uncluttered.
+
+**Enhanced prompt:**
+
+> A professional YouTube thumbnail featuring a confident young software developer sitting at a clean, modern desk. The developer looks toward the camera with a friendly, confident expression. Use the given image as the developer's face. In the foreground, a sleek laptop displays vibrant, colourful lines of programming code on a dark screen. The workspace is minimalist and organised, featuring subtle tech accessories. The background is a sophisticated deep navy blue with soft cyan light accents and a slight bokeh effect to create depth. The composition is uncluttered with a clear visual hierarchy, leaving ample negative space on one side for the large, bold text headline "BECOME A DEVELOPER". The lighting is cinematic and polished, emphasising a high-tech, professional atmosphere.
 
 ## Tech Stack
 
@@ -75,7 +87,7 @@ flowchart TD
 ## Application Workflow
 
 1. The user logs in and opens the workspace.
-2. The user enters a prompt and selects an output format.
+2. The user enters a prompt (optionally enhanced in Prompt Studio) and selects an output format.
 3. An optional reference headshot is uploaded and stored through ImageKit.
 4. The frontend sends a job request to the FastAPI backend (`POST /api/jobs`).
 5. The backend saves the job and one thumbnail record per style, then starts generation in the background with Cloudflare Workers AI.
@@ -106,7 +118,7 @@ All routes are prefixed with `/api`.
 | `error` | The job could not be found |
 
 ## Project Structure
- 
+
 ```text
 Thumbly/
 ├── backend/
@@ -127,6 +139,14 @@ Thumbly/
 │   ├── models.py
 │   ├── requirements.txt
 │   └── routes.py
+│
+├── docs/
+│   └── screenshots/
+│       ├── workspace.png
+│       ├── prompt-input.png
+│       ├── ai-revolution.png
+│       ├── become-developer.jpg
+│       └── enhanced-input.png
 │
 ├── frontend/
 │   ├── public/
@@ -156,6 +176,7 @@ Thumbly/
 ├── .gitignore
 └── README.md
 ```
+
 ## Getting Started
 
 ### Prerequisites
@@ -286,9 +307,9 @@ Configure the required environment variables in the respective deployment dashbo
 - Reference-image adherence depends on the underlying model; exploring prompt and model tuning to improve it.
 - The SSE stream is identified by job ID and does not use an Authorization header (browser `EventSource` limitation). Planning to move to a token-based approach.
 - Jobs are not yet tied to the user who created them; adding per-user ownership checks.
-- Add generation history and saved projects.
 - Add more customization options for text, typography, and layouts.
 - Improve error handling and generation retry workflows.
+- Add generation history and saved projects
 
 ---
 
