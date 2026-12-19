@@ -201,58 +201,78 @@ def get_job(job_id: str, session: Session = Depends (get_session),current_user: 
         ) 
 @router.get("/jobs/{job_id}/stream")
 async def steam_job(job_id: str):
+
     async def event_generator():
-      from database import engine
-      sent_thumbnails = set()
-      while True:
-        with Session(engine) as session:
-            job = session.get(Job, job_id)
-            if not job:
-                error_data = json.dumps({"error": "Job not found"})
-                yield f"event: error\ndata: {error_data}\n\n"
+        from database import engine
+
+        sent_thumbnails = set()
+
+        while True:
+            with Session(engine) as session:
+                job = session.get(Job, job_id)
+
+                if not job:
+                    error_data = json.dumps({"error": "Job not found"})
+                    yield f"event: error\ndata: {error_data}\n\n"
+                    return
+
+                thumbnails = session.exec(
+                    select(Thumbnail).where(
+                        Thumbnail.job_id == job_id
+                    )
+                ).all()
+
+                job_status = job.status
+
+            for t in thumbnails:
+                if t.id in sent_thumbnails:
+                    continue
+
+                if t.status == "uploaded":
+                    variants = get_variants(t.imagekit_url)
+
+                    data = json.dumps({
+                        "thumbnail_id": t.id,
+                        "style_name": t.style_name,
+                        "imagekit_url": t.imagekit_url,
+                        "variants": variants,
+                    })
+
+                    yield f"event: thumbnail_ready\ndata: {data}\n\n"
+                    sent_thumbnails.add(t.id)
+
+                elif t.status == "failed":
+                    data = json.dumps({
+                        "thumbnail_id": t.id,
+                        "style_name": t.style_name,
+                        "error": t.error_message,
+                    })
+
+                    yield f"event: thumbnail_failed\ndata: {data}\n\n"
+                    sent_thumbnails.add(t.id)
+
+            all_done = all(
+                t.status in ("uploaded", "failed")
+                for t in thumbnails
+            )
+
+            if all_done and len(sent_thumbnails) == len(thumbnails):
+                data = json.dumps({
+                    "job_id": job_id,
+                    "status": job_status,
+                })
+
+                yield f"event: job_completed\ndata: {data}\n\n"
                 return
-            thumbnails = session.exec(
-              select (Thumbnail).where(Thumbnail.job_id == job_id)
-            ).all()
 
-        for t in thumbnails:
-            if t.id in sent_thumbnails:
-             continue
-            if t.status == "uploaded":
-             varitants = get_variants(t.imagekit_url)
-             data = json.dumps({
-                    "thumbnail_id": t.id,
-                    "style_name": t.style_name,
-                    "imagekit_url": t.imagekit_url,
-                    "variants": varitants
-                    })
-             yield f"event: thumbnail_ready\n data: {data}"
-             sent_thumbnails.add(t.id) 
+            await asyncio.sleep(1.5)
 
-            elif t.status=="failed":
-               data = json.dumps({
-                    "thumbnail_id": t.id,
-                    "style_name": t.style_name,
-                    "error":t.error_message
-                    })
-               yield f"event: thumbnail_failed\n data: {data}"
-               sent_thumbnails.add(t.id)
-
-        all_done = all(t.status in ("uploaded", "failed") for t in thumbnails)
-        if all_done and len(sent_thumbnails) == len(thumbnails):
-            data = json.dumps({"job_id": job_id, "status": job.
-            status})
-            yield f"event: job_completed\n data: {data}"
-            return       
-        await asyncio.sleep(1.5)
-        
     return StreamingResponse(
         event_generator(),
         media_type="text/event-stream",
         headers={
-        "Cache-Control": "no-cache",
-        "Connection": "keep-alive",
-        "X-Accel-Buffering": "no",
-        }
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
     )
-

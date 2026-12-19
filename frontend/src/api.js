@@ -5,6 +5,50 @@ function apiUrl(path) {
   return `${API_BASE}${path}`;
 }
 
+let backendReady = false;
+let wakePromise = null;
+
+// Wake up Render and wait until FastAPI responds.
+export async function waitForBackend() {
+  if (backendReady) return;
+
+  // Prevent multiple simultaneous wake-up checks.
+  if (wakePromise) return wakePromise;
+
+  wakePromise = (async () => {
+    const startTime = Date.now();
+    const timeout = 90000;
+
+    while (Date.now() - startTime < timeout) {
+      try {
+        const response = await fetch(apiUrl("/health"), {
+          method: "GET",
+          cache: "no-store",
+        });
+
+        if (response.ok) {
+          backendReady = true;
+          return;
+        }
+      } catch (error) {
+        // Backend may still be starting.
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+    }
+
+    throw new Error(
+      "Thumbly server is taking too long to start. Please try again."
+    );
+  })();
+
+  try {
+    await wakePromise;
+  } finally {
+    wakePromise = null;
+  }
+}
+
 export async function authFetch(url, options = {}) {
   const token = localStorage.getItem("thumbly_token");
   const headers = new Headers(options.headers || {});
@@ -13,10 +57,23 @@ export async function authFetch(url, options = {}) {
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  return fetch(apiUrl(url), {
-    ...options,
-    headers,
-  });
+  await waitForBackend();
+
+  try {
+    return await fetch(apiUrl(url), {
+      ...options,
+      headers,
+    });
+  } catch (error) {
+    // Retry once after waking Render if the connection failed.
+    backendReady = false;
+    await waitForBackend();
+
+    return fetch(apiUrl(url), {
+      ...options,
+      headers,
+    });
+  }
 }
 
 export async function uploadHeadshot(file) {
@@ -35,8 +92,12 @@ export async function uploadHeadshot(file) {
   return res.json();
 }
 
-export async function createjob({ prompt, numThumbnails, headshotUrl }) {
-  const res = await authFetch("/api/job", {
+export async function createjob({
+  prompt,
+  numThumbnails,
+  headshotUrl,
+}) {
+  const res = await authFetch("/api/jobs", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -59,15 +120,11 @@ export async function subscribeToJob(
   jobId,
   { onThumbnailReady, onThumbnailFailed, onJobComplete, onError }
 ) {
-  const token = localStorage.getItem("thumbly_token");
-
-  // EventSource cannot send custom Authorization headers.
   const streamUrl = new URL(
     apiUrl(`/api/jobs/${jobId}/stream`),
     window.location.origin
   );
 
-  // Pass token only if your backend stream endpoint supports token auth.
   const es = new EventSource(streamUrl.toString());
 
   es.addEventListener("thumbnail_ready", (event) => {
