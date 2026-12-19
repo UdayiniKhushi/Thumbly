@@ -283,7 +283,7 @@ const handleGenerate = async () => {
     const handleDownload = async (image, fileFormat) => {
       try {
         // Fetch the generated image
-        const response = await authFetch(image.url);
+        const response = await fetch(image.url);
 
         if (!response.ok) {
           throw new Error("Could not download image.");
