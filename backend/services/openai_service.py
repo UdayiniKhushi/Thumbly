@@ -91,10 +91,18 @@ async def generate_thumbnail(
             "Cloudflare rate limit reached. Please try again later."
         )
 
+    response_text = response.text
+
+    logger.error(
+        "Cloudflare image API response: status=%s body=%s",
+        response.status_code,
+        response_text[:1500],
+    )
+
     if response.status_code != 200:
         raise RuntimeError(
             f"Cloudflare API error ({response.status_code}): "
-            f"{response_text[:500]}"
+            f"{response_text[:1000]}"
         )
 
     try:
