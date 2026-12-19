@@ -6,7 +6,7 @@ from sqlmodel import Session, select
 from database import engine
 from models import Job, Thumbnail
 
-from backend.services.ai_service import (
+from services.ai_service import (
     generate_thumbnail,
     CloudflareQuotaError,
 )
