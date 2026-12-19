@@ -25,7 +25,7 @@ Thumbly is a full-stack AI-powered thumbnail generator that helps creators turn 
 
 <!-- TODO: Fill in the demo login you want recruiters to use -->
 - **Live app:** https://thumblythumbnail.vercel.app/
-- **Demo login:** `demo@thumbly.app` / `ThumblyDemo@2026`
+- **Demo login:** `your_demo_email` / `your_demo_password`
 
 > The backend is hosted on Render. If it has been idle, the first request may take a short while to wake up.
 
