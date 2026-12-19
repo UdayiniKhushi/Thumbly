@@ -5,14 +5,14 @@
 
 Thumbly is a full-stack AI-powered thumbnail generator that helps creators turn ideas into visually engaging thumbnails. Users describe their concept in a prompt, choose an output format, optionally upload a reference headshot, and get multiple thumbnail styles generated through an asynchronous AI workflow with live progress updates.
 
-<p align="center">
+<p align="center">Try Thumbly :
   <a href="https://thumblythumbnail.vercel.app/">Live Demo</a> ·
   <a href="https://github.com/UdayiniKhushi/Thumbly">Source Code</a>
 </p>
 
 ## 🚀 Live Demo
  
-Try Thumbly: https://thumblythumbnail.vercel.app/ · [Source Code](https://github.com/UdayiniKhushi/Thumbly)
+
  
 **Demo access:** Test credentials are available on request. Feel free to contact me through [LinkedIn](https://linkedin.com/in/khushi-jindal) for access.
  
