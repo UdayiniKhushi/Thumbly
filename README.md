@@ -44,13 +44,13 @@ Examples generated with Thumbly from different prompts.
 
 | AI & Technology | Coding & Development |
 |---|---|
-| ![The AI Revolution thumbnail](docs/screenshots/ai-revolution.png) | ![Become a Developer thumbnail](docs/screenshots/become-developer.jpg) |
+| ![The AI Revolution thumbnail](docs/screenshots/ai-revolution.png) | ![Become a Developer thumbnail](docs/screenshots/Become_developer.jpg) |
 
 ### Prompt Studio
 
 Turn a simple idea into a detailed, structured thumbnail prompt with AI-assisted enhancement.
 
-![Prompt Studio with Quick Enhance](docs/screenshots/enhanced-input.png)
+![Prompt Studio with Quick Enhance](docs/screenshots/enhanced_input.png)
 
 **Original prompt:**
 
