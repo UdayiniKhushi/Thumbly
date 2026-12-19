@@ -80,19 +80,6 @@ async def generate_thumbnail(
     # Detect quota exhaustion before handling other API errors.
     response_text = response.text
 
-    if "4006" in response_text or "daily free allocation" in response_text.lower():
-        raise CloudflareQuotaError(
-            "Cloudflare's daily free AI allocation has been exhausted. "
-            "Please try again after the daily quota resets."
-        )
-
-    if response.status_code == 429:
-        raise RuntimeError(
-            "Cloudflare rate limit reached. Please try again later."
-        )
-
-    response_text = response.text
-
     logger.error(
         "Cloudflare image API response: status=%s body=%s",
         response.status_code,
